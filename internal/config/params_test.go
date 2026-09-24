@@ -71,3 +71,27 @@ func TestParseMountAttributesRejectsAbsoluteFileName(t *testing.T) {
 		t.Fatal("expected error for absolute fileName")
 	}
 }
+
+func TestParseMountAttributesRejectsInjectedSecretName(t *testing.T) {
+	t.Parallel()
+
+	attrs := `{
+		"secrets": "- secretName: foo/../../v2/account\n  region: nyc3\n"
+	}`
+	_, err := ParseMountAttributes(attrs, "420")
+	if err == nil {
+		t.Fatal("expected error for path-injected secretName")
+	}
+}
+
+func TestParseMountAttributesRejectsUnknownRegion(t *testing.T) {
+	t.Parallel()
+
+	attrs := `{
+		"secrets": "- secretName: my-secret\n  region: us-east-1\n"
+	}`
+	_, err := ParseMountAttributes(attrs, "420")
+	if err == nil {
+		t.Fatal("expected error for unknown region")
+	}
+}
