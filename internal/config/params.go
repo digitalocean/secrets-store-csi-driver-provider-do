@@ -90,11 +90,11 @@ func normalizeSecretRef(ref *SecretRef) error {
 	ref.FileName = strings.TrimSpace(ref.FileName)
 	ref.Key = strings.TrimSpace(ref.Key)
 
-	if ref.SecretName == "" {
-		return fmt.Errorf("secretName is required")
+	if err := ValidateSecretName(ref.SecretName); err != nil {
+		return fmt.Errorf("secretName: %w", err)
 	}
-	if ref.Region == "" {
-		return fmt.Errorf("region is required")
+	if err := ValidateRegion(ref.Region); err != nil {
+		return fmt.Errorf("region: %w", err)
 	}
 	if ref.FileName == "" {
 		ref.FileName = ref.SecretName
