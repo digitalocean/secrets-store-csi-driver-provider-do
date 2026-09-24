@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 
 	"github.com/digitalocean/secrets-store-csi-driver-provider-do/internal/config"
@@ -51,6 +52,45 @@ func TestFetchBearerAuth(t *testing.T) {
 	}
 	if values["password"] != "s3cret" {
 		t.Fatalf("values = %#v", values)
+	}
+}
+
+func TestFetchRetriesTransientFailure(t *testing.T) {
+	t.Parallel()
+
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if hits.Add(1) == 1 {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		if got := r.Header.Get("Authorization"); got != "Bearer tok" {
+			t.Errorf("Authorization = %q", got)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"version": 3,
+			"values":  map[string]string{"password": "s3cret"},
+		})
+	}))
+	t.Cleanup(srv.Close)
+
+	c, err := New(Config{BaseURL: srv.URL, Token: "tok", HTTPClient: srv.Client()})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+
+	values, version, err := c.Fetch(context.Background(), config.SecretRef{
+		SecretName: "csi-demo",
+		Region:     "nyc3",
+	})
+	if err != nil {
+		t.Fatalf("Fetch: %v", err)
+	}
+	if hits.Load() != 2 {
+		t.Fatalf("requests = %d, want 2", hits.Load())
+	}
+	if version != "3" || values["password"] != "s3cret" {
+		t.Fatalf("version = %q, values = %#v", version, values)
 	}
 }
 

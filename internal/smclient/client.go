@@ -20,6 +20,7 @@ const (
 	defaultBaseURL = "https://api.digitalocean.com"
 	defaultTimeout = 15 * time.Second
 	userAgent      = "do-secrets-manager-csi-provider"
+	retryMax       = 4
 )
 
 // Config configures the Secrets Manager client.
@@ -87,6 +88,9 @@ func New(cfg Config) (*Client, error) {
 	doClient, err := godo.New(httpClient,
 		godo.SetBaseURL(base),
 		godo.SetUserAgent(userAgent),
+		godo.WithRetryAndBackoffs(godo.RetryConfig{
+			RetryMax: retryMax,
+		}),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("create godo client: %w", err)
