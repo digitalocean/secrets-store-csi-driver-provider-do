@@ -12,7 +12,6 @@ metadata:
     app.kubernetes.io/version: "0.1.0"
     helm.sh/chart: csi-secrets-store-provider-do-0.1.0
     app: csi-secrets-store-provider-do
-
 ---
 # Source: csi-secrets-store-provider-do/templates/daemonset.yaml
 apiVersion: apps/v1
@@ -50,7 +49,7 @@ spec:
       dnsPolicy: ClusterFirstWithHostNet
       containers:
         - name: provider-do
-          image: ghcr.io/digitalocean-packages/secrets-store-csi-driver-provider-do:v0.1.0-docr
+          image: ghcr.io/digitalocean-packages/secrets-store-csi-driver-provider-do:v0.1.0
           imagePullPolicy: IfNotPresent
           args:
             - --endpoint=/provider/do-secrets-manager.sock
