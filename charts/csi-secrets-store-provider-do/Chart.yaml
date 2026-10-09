@@ -1,0 +1,18 @@
+apiVersion: v2
+name: csi-secrets-store-provider-do
+version: 0.1.0
+appVersion: 0.1.0
+kubeVersion: ">=1.21.0-0"
+description: Helm chart for the DigitalOcean Secrets Manager Secrets Store CSI Driver provider.
+sources:
+  - https://github.com/digitalocean/secrets-store-csi-driver-provider-do
+home: https://github.com/digitalocean/secrets-store-csi-driver-provider-do
+keywords:
+  - secrets-store-csi-driver
+  - digitalocean
+  - secrets-manager
+dependencies:
+  - name: secrets-store-csi-driver
+    repository: https://kubernetes-sigs.github.io/secrets-store-csi-driver/charts
+    version: 1.6.1
+    condition: secrets-store-csi-driver.install

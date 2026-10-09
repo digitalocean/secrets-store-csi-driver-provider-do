@@ -1,0 +1,115 @@
+---
+# Source: csi-secrets-store-provider-do/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: csi-secrets-store-provider-do
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: csi-secrets-store-provider-do
+    app.kubernetes.io/instance: csi-secrets-store-provider-do
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "0.1.0"
+    helm.sh/chart: csi-secrets-store-provider-do-0.1.0
+    app: csi-secrets-store-provider-do
+
+---
+# Source: csi-secrets-store-provider-do/templates/daemonset.yaml
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: csi-secrets-store-provider-do
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: csi-secrets-store-provider-do
+    app.kubernetes.io/instance: csi-secrets-store-provider-do
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "0.1.0"
+    helm.sh/chart: csi-secrets-store-provider-do-0.1.0
+    app: csi-secrets-store-provider-do
+spec:
+  updateStrategy:
+    rollingUpdate:
+      maxUnavailable: 1
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app: csi-secrets-store-provider-do
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: csi-secrets-store-provider-do
+        app.kubernetes.io/instance: csi-secrets-store-provider-do
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/version: "0.1.0"
+        helm.sh/chart: csi-secrets-store-provider-do-0.1.0
+        app: csi-secrets-store-provider-do
+    spec:
+      serviceAccountName: csi-secrets-store-provider-do
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: provider-do
+          image: ghcr.io/digitalocean-packages/secrets-store-csi-driver-provider-do:v0.1.0-docr
+          imagePullPolicy: IfNotPresent
+          args:
+            - --endpoint=/provider/do-secrets-manager.sock
+            - --health-addr=:8989
+          env:
+            - name: DO_API_TOKEN_FILE
+              value: /var/run/secrets/digitalocean/token
+          livenessProbe:
+            httpGet:
+              path: /health/ready
+              port: healthz
+            failureThreshold: 3
+            initialDelaySeconds: 5
+            timeoutSeconds: 10
+            periodSeconds: 30
+          ports:
+            - name: healthz
+              containerPort: 8989
+              protocol: TCP
+          resources:
+            limits:
+              cpu: 50m
+              memory: 100Mi
+            requests:
+              cpu: 50m
+              memory: 100Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsUser: 0
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: providervol
+              mountPath: /provider
+            - name: do-token
+              mountPath: /var/run/secrets/digitalocean
+              readOnly: true
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: type
+                operator: NotIn
+                values:
+                - virtual-kubelet
+      volumes:
+        - name: providervol
+          hostPath:
+            path: /var/run/secrets-store-csi-providers
+        - name: do-token
+          secret:
+            secretName: do-secrets-manager-token
+            items:
+              - key: token
+                path: token
+      nodeSelector:
+        kubernetes.io/os: linux
+      tolerations:
+        - operator: Exists

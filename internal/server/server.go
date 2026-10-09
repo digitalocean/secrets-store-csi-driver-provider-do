@@ -12,10 +12,9 @@ import (
 	"github.com/digitalocean/secrets-store-csi-driver-provider-do/internal/config"
 )
 
-const (
-	apiVersion     = "v1alpha1"
-	runtimeVersion = "0.1.0"
-)
+const apiVersion = "v1alpha1"
+
+var runtimeVersion = "0.1.0"
 
 // SecretFetcher retrieves secret values from Secrets Manager.
 type SecretFetcher interface {

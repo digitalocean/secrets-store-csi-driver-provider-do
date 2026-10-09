@@ -1,0 +1,104 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.14.0
+
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Unit tests
+        run: make test
+
+      - name: Compile
+        run: make compile-local
+
+      - name: govulncheck
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...
+
+  helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4.3.1
+        with:
+          version: v3.16.4
+
+      - name: Helm lint
+        run: make helm-lint
+
+      - name: Verify generated manifests are up to date
+        run: |
+          make manifests
+          git diff --exit-code deployment/provider-do-installer.yaml
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: [lint, unit, helm]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    environment: e2e
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4.3.1
+        with:
+          version: v3.16.4
+
+      - name: Create kind cluster
+        uses: helm/kind-action@a1b0e391336a6ee6713a0583f8c6240d70863de3 # v1.12.0
+        with:
+          cluster_name: provider-do-e2e
+          node_image: kindest/node:v1.31.6
+          wait: 120s
+
+      - name: Run e2e
+        env:
+          DO_API_TOKEN: ${{ secrets.DO_API_TOKEN }}
+          E2E_SM_SECRET_NAME: ${{ vars.E2E_SM_SECRET_NAME }}
+          E2E_SM_REGION: ${{ vars.E2E_SM_REGION }}
+          E2E_SM_KEY: ${{ vars.E2E_SM_KEY }}
+        run: |
+          if [[ -z "${E2E_SM_SECRET_NAME}" ]]; then
+            echo "error: set environment variable E2E_SM_SECRET_NAME on the e2e environment" >&2
+            exit 1
+          fi
+          export E2E_SM_REGION="${E2E_SM_REGION:-nyc3}"
+          export E2E_SM_KEY="${E2E_SM_KEY:-password}"
+          make e2e

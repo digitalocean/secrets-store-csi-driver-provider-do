@@ -1,0 +1,72 @@
+# Publishes the provider image and OCI Helm chart to DigitalOcean-Packages (GHCR).
+#
+# Required repository secrets (set before the first v* tag):
+#   GHCR_TOKEN    - PAT for digitalocean-engineering with write:packages, read:packages
+#   GHCR_USERNAME - optional; defaults to digitalocean-engineering if unset
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GHCR_USER: ${{ secrets.GHCR_USERNAME }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4.3.1
+        with:
+          version: v3.16.4
+
+      - name: Derive versions
+        id: ver
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          USERNAME="${GHCR_USER:-digitalocean-engineering}"
+          echo "image_version=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "chart_version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "ghcr_user=${USERNAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR (docker)
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ steps.ver.outputs.ghcr_user }}
+          password: ${{ secrets.GHCR_TOKEN }}
+
+      - name: Build and push image
+        run: make push IMAGE_VERSION=${{ steps.ver.outputs.image_version }}
+
+      - name: Package and push Helm chart
+        run: |
+          echo "${{ secrets.GHCR_TOKEN }}" | helm registry login ghcr.io \
+            -u "${{ steps.ver.outputs.ghcr_user }}" \
+            --password-stdin
+          make helm-package IMAGE_VERSION=${{ steps.ver.outputs.image_version }}
+          helm push "target/charts/csi-secrets-store-provider-do-${{ steps.ver.outputs.chart_version }}.tgz" \
+            oci://ghcr.io/digitalocean-packages
+
+      - name: Generate kubectl manifests
+        run: make manifests IMAGE_VERSION=${{ steps.ver.outputs.image_version }}
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          files: |
+            deployment/provider-do-installer.yaml
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
