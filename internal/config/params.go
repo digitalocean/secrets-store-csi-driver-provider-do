@@ -11,9 +11,13 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// ProviderName is the Secrets Store CSI provider identifier used in
-// SecretProviderClass.spec.provider and DaemonSet registration.
-const ProviderName = "do-secrets-manager"
+const (
+	// ProviderName is the Secrets Store CSI provider identifier used in
+	// SecretProviderClass.spec.provider and DaemonSet registration.
+	ProviderName = "do-secrets-manager"
+	// DoAPITokenKey is the nodePublishSecretRef Secret data key for the DigitalOcean API token.
+	DoAPITokenKey = "doApiToken"
+)
 
 // SecretRef describes one Secrets Manager secret to mount as a file.
 type SecretRef struct {
@@ -36,6 +40,25 @@ type MountParams struct {
 	TargetPath string
 	// FilePermission is the mode bits for mounted files (e.g. 0644).
 	FilePermission int32
+}
+
+// ParsePublishSecrets extracts the DigitalOcean API token from
+// MountRequest.Secrets (nodePublishSecretRef data). The Secret must have key doApiToken.
+func ParsePublishSecrets(secretsJSON string) (string, error) {
+	if strings.TrimSpace(secretsJSON) == "" {
+		return "", fmt.Errorf("nodePublishSecretRef is required: mount secrets are empty")
+	}
+
+	secrets := map[string]string{}
+	if err := json.Unmarshal([]byte(secretsJSON), &secrets); err != nil {
+		return "", fmt.Errorf("decode nodePublishSecretRef secrets: %w", err)
+	}
+
+	token := strings.TrimSpace(secrets[DoAPITokenKey])
+	if token == "" {
+		return "", fmt.Errorf("nodePublishSecretRef must contain %s", DoAPITokenKey)
+	}
+	return token, nil
 }
 
 // ParseMountAttributes parses MountRequest.Attributes (JSON string map) plus

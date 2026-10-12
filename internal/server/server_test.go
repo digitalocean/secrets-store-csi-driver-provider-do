@@ -20,10 +20,12 @@ func (f stubFetcher) Fetch(context.Context, config.SecretRef) (map[string]string
 	return f.values, f.version, f.err
 }
 
+const publishSecrets = `{"doApiToken":"pat-123"}`
+
 func TestVersion(t *testing.T) {
 	t.Parallel()
 
-	s := New(nil, nil)
+	s := New(nil)
 	resp, err := s.Version(context.Background(), &pb.VersionRequest{})
 	if err != nil {
 		t.Fatalf("Version: %v", err)
@@ -33,31 +35,37 @@ func TestVersion(t *testing.T) {
 	}
 }
 
-func TestMountRequiresFetcher(t *testing.T) {
+func TestMountRequiresPublishSecrets(t *testing.T) {
 	t.Parallel()
 
-	s := New(nil, nil)
+	s := New(nil)
+	s.fetcher = stubFetcher{
+		values:  map[string]string{"password": "s3cret"},
+		version: "3",
+	}
 	attrs := `{"secrets":"- secretName: csi-demo\n  region: nyc3\n"}`
 	_, err := s.Mount(context.Background(), &pb.MountRequest{
 		Attributes: attrs,
 		Permission: "420",
 	})
 	if err == nil {
-		t.Fatal("expected error when fetcher is nil")
+		t.Fatal("expected error when nodePublishSecretRef secrets are missing")
 	}
 }
 
 func TestMountFetchesAndReturnsFiles(t *testing.T) {
 	t.Parallel()
 
-	s := New(nil, stubFetcher{
+	s := New(nil)
+	s.fetcher = stubFetcher{
 		values:  map[string]string{"password": "s3cret"},
 		version: "3",
-	})
+	}
 	attrs := `{"secrets":"- secretName: csi-demo\n  region: nyc3\n  fileName: demo\n  key: password\n"}`
 
 	resp, err := s.Mount(context.Background(), &pb.MountRequest{
 		Attributes: attrs,
+		Secrets:    publishSecrets,
 		Permission: "420",
 		TargetPath: "/mnt/secrets-store",
 	})
@@ -78,10 +86,12 @@ func TestMountFetchesAndReturnsFiles(t *testing.T) {
 func TestMountPropagatesFetchError(t *testing.T) {
 	t.Parallel()
 
-	s := New(nil, stubFetcher{err: errors.New("boom")})
+	s := New(nil)
+	s.fetcher = stubFetcher{err: errors.New("boom")}
 	attrs := `{"secrets":"- secretName: csi-demo\n  region: nyc3\n"}`
 	_, err := s.Mount(context.Background(), &pb.MountRequest{
 		Attributes: attrs,
+		Secrets:    publishSecrets,
 		Permission: "420",
 	})
 	if err == nil {

@@ -11,14 +11,8 @@ image:
   pullPolicy: IfNotPresent
 
 provider:
-  # Name of a pre-created Secret containing the DigitalOcean API token.
-  # Create with:
-  #   kubectl create secret generic do-secrets-manager-token \
-  #     --from-literal=token=<DO_API_TOKEN> -n kube-system
-  doApiToken: ""
-  # Key within the doApiToken Secret that holds the token.
-  doApiTokenKey: token
   # Optional override for the Secrets Manager API origin (e2e / testing).
+  # Auth uses a per-namespace Secret via the pod's nodePublishSecretRef (key: doApiToken).
   apiBaseURL: ""
 
 linux:

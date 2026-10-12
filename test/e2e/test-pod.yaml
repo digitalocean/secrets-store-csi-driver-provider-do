@@ -18,3 +18,5 @@ spec:
         readOnly: true
         volumeAttributes:
           secretProviderClass: do-sm-e2e
+        nodePublishSecretRef:
+          name: do-secrets-manager-token

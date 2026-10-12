@@ -91,19 +91,6 @@ docker build -t "${IMAGE_TAG}" .
 echo "==> loading image into kind"
 kind load docker-image "${IMAGE_TAG}" --name "${CLUSTER_NAME}"
 
-echo "==> creating DO API token secret"
-TOKEN_FILE="$(mktemp)"
-chmod 600 "${TOKEN_FILE}"
-# Write via printf to avoid putting the token on kubectl's argv.
-printf '%s' "${DO_API_TOKEN}" >"${TOKEN_FILE}"
-kubectl -n "${NAMESPACE}" create secret generic "${TOKEN_SECRET_NAME}" \
-  --from-file=token="${TOKEN_FILE}" \
-  --dry-run=client -o yaml | kubectl apply -f -
-rm -f "${TOKEN_FILE}"
-unset TOKEN_FILE
-# PAT no longer needed after the Kubernetes Secret exists.
-unset DO_API_TOKEN
-
 echo "==> installing chart (driver + provider)"
 make helm-deps
 helm_args=(
@@ -113,7 +100,6 @@ helm_args=(
   --set "image.repository=${IMAGE_TAG%%:*}"
   --set "image.tag=${IMAGE_VERSION}"
   --set image.pullPolicy=IfNotPresent
-  --set "provider.doApiToken=${TOKEN_SECRET_NAME}"
   --set secrets-store-csi-driver.install=true
   --wait --timeout 5m
 )
@@ -125,6 +111,21 @@ helm "${helm_args[@]}"
 
 echo "==> waiting for provider DaemonSet"
 kubectl -n "${NAMESPACE}" rollout status "daemonset/csi-secrets-store-provider-do" --timeout=180s
+
+echo "==> creating DO API token secret in app namespace ${E2E_NS}"
+TOKEN_FILE="$(mktemp)"
+chmod 600 "${TOKEN_FILE}"
+# Write via printf to avoid putting the token on kubectl's argv.
+printf '%s' "${DO_API_TOKEN}" >"${TOKEN_FILE}"
+kubectl -n "${E2E_NS}" create secret generic "${TOKEN_SECRET_NAME}" \
+  --from-file=doApiToken="${TOKEN_FILE}" \
+  --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n "${E2E_NS}" label secret "${TOKEN_SECRET_NAME}" \
+  secrets-store.csi.k8s.io/used=true --overwrite
+rm -f "${TOKEN_FILE}"
+unset TOKEN_FILE
+# PAT no longer needed after the Kubernetes Secret exists.
+unset DO_API_TOKEN
 
 echo "==> applying SecretProviderClass and test pod"
 kubectl apply -n "${E2E_NS}" -f - <<EOF

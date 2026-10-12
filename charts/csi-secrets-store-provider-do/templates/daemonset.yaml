@@ -1,7 +1,4 @@
 {{- if .Values.linux.enabled }}
-{{- if not .Values.provider.doApiToken }}
-{{- fail "provider.doApiToken is required. Create a Secret with your DigitalOcean API token and set provider.doApiToken to its name." }}
-{{- end }}
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
@@ -45,13 +42,11 @@ spec:
           args:
             - --endpoint=/provider/do-secrets-manager.sock
             - --health-addr={{ .Values.linux.healthAddr }}
+          {{- if .Values.provider.apiBaseURL }}
           env:
-            - name: DO_API_TOKEN_FILE
-              value: /var/run/secrets/digitalocean/token
-            {{- if .Values.provider.apiBaseURL }}
             - name: DO_SECRETS_API_BASE_URL
               value: {{ .Values.provider.apiBaseURL | quote }}
-            {{- end }}
+          {{- end }}
           livenessProbe:
             httpGet:
               path: {{ .Values.linux.healthPath }}
@@ -76,9 +71,6 @@ spec:
           volumeMounts:
             - name: providervol
               mountPath: /provider
-            - name: do-token
-              mountPath: /var/run/secrets/digitalocean
-              readOnly: true
       {{- with .Values.linux.affinity }}
       affinity:
         {{- toYaml . | nindent 8 }}
@@ -90,12 +82,6 @@ spec:
         - name: providervol
           hostPath:
             path: {{ .Values.linux.providersDir }}
-        - name: do-token
-          secret:
-            secretName: {{ .Values.provider.doApiToken }}
-            items:
-              - key: {{ .Values.provider.doApiTokenKey }}
-                path: token
       nodeSelector:
         kubernetes.io/os: linux
         {{- with .Values.linux.nodeSelector }}

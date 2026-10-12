@@ -14,19 +14,24 @@ Secrets Store CSI Driver provider for DigitalOcean Secrets Manager.
 - A DigitalOcean personal access token (PAT) that can read Secrets Manager secrets
 - Helm 3.x
 
-DigitalOcean Kubernetes is the primary tested platform, however the provider should work on any Kubernetes cluster
-that can reach `api.digitalocean.com`. It is not installed on DigitalOcean Kubernetes clusters by default.
+DigitalOcean Kubernetes is the primary tested platform, however the provider should work on any Kubernetes cluster that can reach `api.digitalocean.com`. It is not installed on DigitalOcean Kubernetes clusters by default.
 
 ## Install with Helm (preferred)
 
 ### 1. Create the API token Secret
 
-The chart does **not** create the DigitalOcean PAT that is used to fetch secrets. You should limit the scopes that this PAT has access to (Ideally only `secrets:read`). Create it in the install namespace (default `kube-system`):
+The chart does **not** create the DigitalOcean PAT that is used to fetch secrets. You should limit the scopes that this PAT has access to (Ideally only `secrets:read`). Create it in the same namespace as the application pod. The Secret must have the key `doApiToken`.
 
 ```sh
 kubectl create secret generic do-secrets-manager-token \
-  --from-literal=token="YOUR_DO_API_TOKEN" \
-  -n kube-system
+  --from-literal=doApiToken="YOUR_DO_API_TOKEN" \
+  -n default
+```
+
+If you enable secret rotation on the CSI driver, the Secret also needs this label:
+
+```sh
+kubectl label secret do-secrets-manager-token secrets-store.csi.k8s.io/used=true -n default
 ```
 
 ### 2. Install the chart
@@ -37,8 +42,7 @@ By default the chart installs the upstream Secrets Store CSI Driver.
 helm install csi-secrets-store-provider-do \
   oci://ghcr.io/digitalocean-packages/csi-secrets-store-provider-do \
   --version 0.1.0 \
-  -n kube-system \
-  --set provider.doApiToken=do-secrets-manager-token
+  -n kube-system
 ```
 
 If the driver is already installed:
@@ -48,21 +52,18 @@ helm install csi-secrets-store-provider-do \
   oci://ghcr.io/digitalocean-packages/csi-secrets-store-provider-do \
   --version 0.1.0 \
   -n kube-system \
-  --set provider.doApiToken=do-secrets-manager-token \
   --set secrets-store-csi-driver.install=false
 ```
 
 ## Install with kubectl
 
 1. Install the [Secrets Store CSI Driver](https://secrets-store-csi-driver.sigs.k8s.io/getting-started/installation) if it is not already present.
-2. Create the token Secret (same as above).
+2. Create the token Secret (same as step 1 under Install with Helm).
 3. Apply the provider DaemonSet:
 
 ```sh
 kubectl apply -f https://raw.githubusercontent.com/digitalocean/secrets-store-csi-driver-provider-do/v0.1.0/deployment/provider-do-installer.yaml
 ```
-
-The checked-in manifest expects a Secret named `do-secrets-manager-token` in `kube-system` with key `token`.
 
 ## SecretProviderClass
 
@@ -101,19 +102,21 @@ volumes:
       readOnly: true
       volumeAttributes:
         secretProviderClass: do-sm-example
+      nodePublishSecretRef:
+        name: do-secrets-manager-token
 ```
+
+`nodePublishSecretRef` is the Secret created in step 1. It must be in the same namespace as the pod. The `SecretProviderClass` must also be in that namespace.
 
 ## Auth model and limitations
 
-Auth uses a DigitalOcean personal access token mounted into the provider DaemonSet via `DO_API_TOKEN_FILE` (from `provider.doApiToken`). 
+Auth uses a DigitalOcean personal access token stored in a Kubernetes Secret in the application namespace. The pod volume references that Secret with `nodePublishSecretRef`. Kubernetes only looks up that Secret in the pod's namespace, so each namespace that mounts secrets needs its own copy of the token Secret.
 
-**Known limitation:** the token is cluster-wide (one Secret for the DaemonSet). Per-namespace credentials and workload identity are not supported in 0.1.x.
+Workload identity is not supported.
 
 | Variable | Required | Notes |
 | --- | --- | --- |
-| `DO_API_TOKEN_FILE` | one of | Path to a file containing the token (used by the chart/YAML). |
-| `DO_API_TOKEN` | one of | Inline token (local/dev). |
-| `DO_SECRETS_API_BASE_URL` | no | Default `https://api.digitalocean.com`. |
+| `DO_SECRETS_API_BASE_URL` | no | Default `https://api.digitalocean.com`. Optional override on the provider DaemonSet for e2e / testing. |
 
 ## Upgrade
 
@@ -123,8 +126,7 @@ To upgrade with helm, bump the chart version and image tag:
 helm upgrade csi-secrets-store-provider-do \
   oci://ghcr.io/digitalocean-packages/csi-secrets-store-provider-do \
   --version 0.1.0 \
-  -n kube-system \
-  --set provider.doApiToken=do-secrets-manager-token
+  -n kube-system
 ```
 
 For YAML installs, re-apply the manifest from the target release tag.
@@ -153,14 +155,16 @@ kubectl -n kube-system logs -l app=secrets-store-csi-driver --tail=100
 kubectl describe pod <workload-pod> -n <namespace>
 ```
 
-### Auth errors (`auth required`, HTTP 401)
+### Auth errors (`nodePublishSecretRef`, HTTP 401)
 
-The provider reads a DigitalOcean PAT from a Kubernetes Secret referenced by `provider.doApiToken` (key `provider.doApiTokenKey`, default `token`). Verify the Secret exists in the install namespace and that the chart/values point at the right name and key:
+The provider reads a DigitalOcean PAT from the Secret named in the pod volume's `nodePublishSecretRef`. The Secret must exist in the pod's namespace and contain the key `doApiToken`.
 
 ```sh
-kubectl -n kube-system get secret do-secrets-manager-token
-kubectl -n kube-system get daemonset csi-secrets-store-provider-do -o yaml | grep -A5 DO_API_TOKEN_FILE
+kubectl -n <namespace> get secret do-secrets-manager-token
+kubectl -n <namespace> get pod <workload-pod> -o yaml | grep -A2 nodePublishSecretRef
 ```
+
+If secret rotation is enabled, the Secret must be labeled `secrets-store.csi.k8s.io/used=true`.
 
 Confirm the PAT can read Secrets Manager:
 
@@ -220,5 +224,4 @@ make e2e
 Tag `vX.Y.Z` triggers `.github/workflows/release.yaml`, which will:
 - build and push the provider container to `ghcr.io/digitalocean-packages/secrets-store-csi-driver-provider-do:vX.Y.Z`
 - Push the helm chart to `oci://ghcr.io/digitalocean-packages/csi-secrets-store-provider-do:X.Y.Z`
--. Attache `deployment/provider-do-installer.yaml` to the GitHub Release
-
+-. Attach `deployment/provider-do-installer.yaml` to the GitHub Release

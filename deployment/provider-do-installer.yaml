@@ -54,9 +54,6 @@ spec:
           args:
             - --endpoint=/provider/do-secrets-manager.sock
             - --health-addr=:8989
-          env:
-            - name: DO_API_TOKEN_FILE
-              value: /var/run/secrets/digitalocean/token
           livenessProbe:
             httpGet:
               path: /health/ready
@@ -86,9 +83,6 @@ spec:
           volumeMounts:
             - name: providervol
               mountPath: /provider
-            - name: do-token
-              mountPath: /var/run/secrets/digitalocean
-              readOnly: true
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -102,12 +96,6 @@ spec:
         - name: providervol
           hostPath:
             path: /var/run/secrets-store-csi-providers
-        - name: do-token
-          secret:
-            secretName: do-secrets-manager-token
-            items:
-              - key: token
-                path: token
       nodeSelector:
         kubernetes.io/os: linux
       tolerations:

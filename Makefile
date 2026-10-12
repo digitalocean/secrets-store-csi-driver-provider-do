@@ -92,7 +92,7 @@ helm-deps-update:
 
 .PHONY: helm-lint
 helm-lint: helm-deps
-	helm lint $(CHART_DIR) --set provider.doApiToken=do-secrets-manager-token
+	helm lint $(CHART_DIR)
 
 .PHONY: manifests
 manifests: helm-deps
@@ -100,7 +100,6 @@ manifests: helm-deps
 	helm template csi-secrets-store-provider-do $(CHART_DIR) \
 		--namespace kube-system \
 		--set secrets-store-csi-driver.install=false \
-		--set provider.doApiToken=do-secrets-manager-token \
 		--set image.tag=$(IMAGE_VERSION) \
 		> deployment/provider-do-installer.yaml
 
