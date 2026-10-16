@@ -28,12 +28,6 @@ kubectl create secret generic do-secrets-manager-token \
   -n default
 ```
 
-If you enable secret rotation on the CSI driver, the Secret also needs this label:
-
-```sh
-kubectl label secret do-secrets-manager-token secrets-store.csi.k8s.io/used=true -n default
-```
-
 ### 2. Install the chart
 
 By default the chart installs the upstream Secrets Store CSI Driver.
@@ -43,6 +37,17 @@ helm install csi-secrets-store-provider-do \
   oci://ghcr.io/digitalocean-packages/csi-secrets-store-provider-do \
   --version 0.1.0 \
   -n kube-system
+```
+
+To enable automatic rotation at install time (see [Automatic rotation](#automatic-rotation)):
+
+```sh
+helm install csi-secrets-store-provider-do \
+  oci://ghcr.io/digitalocean-packages/csi-secrets-store-provider-do \
+  --version 0.1.0 \
+  -n kube-system \
+  --set secrets-store-csi-driver.enableSecretRotation=true \
+  --set secrets-store-csi-driver.rotationPollInterval=2m
 ```
 
 If the driver is already installed:
@@ -91,6 +96,35 @@ spec:
 | `fileName` | no | Defaults to `secretName` |
 | `key` | no | extract the value associated with this key. If not provided it returns the full json container |
 
+### Sync to a Kubernetes Secret
+
+Add `secretObjects` so the CSI driver also writes a Kubernetes Secret. `objectName` must match the mounted `fileName`.
+
+```yaml
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: do-sm-example
+spec:
+  provider: do-secrets-manager
+  parameters:
+    secrets: |
+      - secretName: my-secret
+        region: nyc3
+        fileName: my-secret
+        key: password
+  secretObjects:
+    - secretName: my-synced-secret
+      type: Opaque
+      data:
+        - objectName: my-secret
+          key: password
+```
+
+The synced Secret is created when a pod mounts the `SecretProviderClass`. Apps can then use `envFrom` / `secretKeyRef`.
+
+### Mount on a pod
+
 To mount a secret to a pod, you need to add a volume to a container definition.
 Example pod volume:
 
@@ -107,6 +141,62 @@ volumes:
 ```
 
 `nodePublishSecretRef` is the Secret created in step 1. It must be in the same namespace as the pod. The `SecretProviderClass` must also be in that namespace.
+
+## Automatic rotation
+
+When enabled, the Secrets Store CSI Driver periodically re-fetches secrets and updates mounted files under the CSI volume. If the `SecretProviderClass` also defines `secretObjects`, the driver updates those synced Kubernetes Secrets as well.
+
+Automatic Rotation does **not** restart pods. Processes that only read secrets at startup keep the old value until they reload. Use [Reloader](#restart-pods-with-reloader) if you need automatic restarts.
+
+### 1. Enable rotation on the CSI driver
+
+Install or upgrade the chart with rotation enabled:
+
+```sh
+helm upgrade --install csi-secrets-store-provider-do \
+  oci://ghcr.io/digitalocean-packages/csi-secrets-store-provider-do \
+  --version 0.1.0 \
+  -n kube-system \
+  --set secrets-store-csi-driver.enableSecretRotation=true \
+  --set secrets-store-csi-driver.rotationPollInterval=2m
+```
+
+`rotationPollInterval` defaults to `2m` in the upstream chart; set it lower only for testing.
+
+### 2. Sync to a Kubernetes Secret (optional)
+
+To also keep a Kubernetes Secret in sync, add `secretObjects` to the `SecretProviderClass` as shown in [Sync to a Kubernetes Secret](#sync-to-a-kubernetes-secret).
+
+### 3. Verify
+
+Mount the secret as usual ([Mount on a pod](#mount-on-a-pod)). After a Secrets Manager value changes, wait for one poll interval, then confirm the mount updated:
+
+```sh
+kubectl exec -n default deploy/your-app -- cat /mnt/secrets-store/my-secret
+```
+
+If you configured sync, also confirm the Kubernetes Secret:
+
+```sh
+kubectl get secret my-synced-secret -n default -o jsonpath='{.data.password}' | base64 -d
+```
+
+### Restart pods with Reloader
+
+If the app does not watch the mounted file or consumes the secret as environment variables from the synced Secret, install [Stakater Reloader](https://github.com/stakater/Reloader).
+
+```sh
+helm repo add stakater https://stakater.github.io/stakater-charts
+helm repo update
+helm install reloader stakater/reloader -n reloader --create-namespace
+```
+
+You will need to annotate the Deployment to reload when the synced Secret changes:
+```sh
+kubectl annotate deployment your-app -n default secret.reloader.stakater.com/reload=my-synced-secret
+```
+
+After you rotate the secret in Secrets Manager, the CSI driver updates the secret, Reloader rolls the Deployment, and the new pod mounts the new value.
 
 ## Auth model and limitations
 
@@ -163,8 +253,6 @@ The provider reads a DigitalOcean PAT from the Secret named in the pod volume's 
 kubectl -n <namespace> get secret do-secrets-manager-token
 kubectl -n <namespace> get pod <workload-pod> -o yaml | grep -A2 nodePublishSecretRef
 ```
-
-If secret rotation is enabled, the Secret must be labeled `secrets-store.csi.k8s.io/used=true`.
 
 Confirm the PAT can read Secrets Manager:
 
