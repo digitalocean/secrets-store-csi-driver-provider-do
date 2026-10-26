@@ -1,6 +1,6 @@
 # Publishes the provider image and OCI Helm chart to DigitalOcean-Packages (GHCR).
 #
-# Required repository secrets (set before the first v* tag):
+# Secrets come from the release environment.
 #   GHCR_TOKEN    - PAT for digitalocean-engineering with write:packages, read:packages
 #   GHCR_USERNAME - optional; defaults to digitalocean-engineering if unset
 name: release
@@ -16,6 +16,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    environment: release
     env:
       GHCR_USER: ${{ secrets.GHCR_USERNAME }}
     steps:
