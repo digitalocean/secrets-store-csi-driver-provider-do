@@ -6,6 +6,43 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
+func TestParsePublishSecrets(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		input   string
+		want    string
+		wantErr bool
+	}{
+		{name: "doApiToken", input: `{"doApiToken":"pat-a"}`, want: "pat-a"},
+		{name: "trims whitespace", input: `{"doApiToken":"  pat-a  "}`, want: "pat-a"},
+		{name: "empty json", input: `{}`, wantErr: true},
+		{name: "empty string", input: ``, wantErr: true},
+		{name: "wrong key", input: `{"token":"pat-b"}`, wantErr: true},
+		{name: "empty value", input: `{"doApiToken":"  "}`, wantErr: true},
+		{name: "invalid json", input: `{`, wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := ParsePublishSecrets(tc.input)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatal("expected error")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("ParsePublishSecrets: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("token = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestParseMountAttributes(t *testing.T) {
 	t.Parallel()
 

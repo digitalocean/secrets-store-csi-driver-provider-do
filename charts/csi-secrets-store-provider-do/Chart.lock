@@ -1,0 +1,6 @@
+dependencies:
+- name: secrets-store-csi-driver
+  repository: https://kubernetes-sigs.github.io/secrets-store-csi-driver/charts
+  version: 1.6.1
+digest: sha256:5e1ef08fbbb4a587d7e128423fb912a2a6c97aed16140b149633c9af8f92145e
+generated: "2026-10-09T13:24:37.623487-04:00"

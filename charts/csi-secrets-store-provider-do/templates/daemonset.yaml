@@ -1,0 +1,94 @@
+{{- if .Values.linux.enabled }}
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ include "sscdpd.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "sscdpd.labels" . | nindent 4 }}
+spec:
+  updateStrategy:
+    {{- toYaml .Values.linux.updateStrategy | nindent 4 }}
+  selector:
+    matchLabels:
+      app: {{ include "sscdpd.name" . }}
+  template:
+    metadata:
+      labels:
+        {{- include "sscdpd.labels" . | nindent 8 }}
+        {{- with .Values.linux.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.linux.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "sscdpd.fullname" . }}
+      {{- if .Values.linux.hostNetwork }}
+      hostNetwork: true
+      {{- end }}
+      {{- if .Values.linux.dnsPolicy }}
+      dnsPolicy: {{ .Values.linux.dnsPolicy }}
+      {{- end }}
+      containers:
+        - name: provider-do
+          image: {{ include "sscdpd.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - --endpoint=/provider/do-secrets-manager.sock
+            - --health-addr={{ .Values.linux.healthAddr }}
+          {{- if .Values.provider.apiBaseURL }}
+          env:
+            - name: DO_SECRETS_API_BASE_URL
+              value: {{ .Values.provider.apiBaseURL | quote }}
+          {{- end }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.linux.healthPath }}
+              port: healthz
+            failureThreshold: 3
+            initialDelaySeconds: 5
+            timeoutSeconds: 10
+            periodSeconds: 30
+          ports:
+            - name: healthz
+              containerPort: {{ trimPrefix ":" .Values.linux.healthAddr | int }}
+              protocol: TCP
+          resources:
+            {{- toYaml .Values.linux.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsUser: 0
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: providervol
+              mountPath: /provider
+      {{- with .Values.linux.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if .Values.linux.priorityClassName }}
+      priorityClassName: {{ .Values.linux.priorityClassName | quote }}
+      {{- end }}
+      volumes:
+        - name: providervol
+          hostPath:
+            path: {{ .Values.linux.providersDir }}
+      nodeSelector:
+        kubernetes.io/os: linux
+        {{- with .Values.linux.nodeSelector }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.linux.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

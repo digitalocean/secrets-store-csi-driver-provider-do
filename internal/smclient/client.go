@@ -33,7 +33,7 @@ type Config struct {
 	HTTPClient *http.Client
 }
 
-// Client implements server.SecretFetcher against Secrets Manager via godo.
+// Client fetches secrets from Secrets Manager via godo.
 type Client struct {
 	secrets godo.SecretsService
 }

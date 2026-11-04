@@ -17,7 +17,6 @@ import (
 
 	"github.com/digitalocean/secrets-store-csi-driver-provider-do/internal/config"
 	"github.com/digitalocean/secrets-store-csi-driver-provider-do/internal/server"
-	"github.com/digitalocean/secrets-store-csi-driver-provider-do/internal/smclient"
 )
 
 func main() {
@@ -33,11 +32,6 @@ func main() {
 }
 
 func run(log *slog.Logger, endpoint, healthAddr string) error {
-	fetcher, err := smclient.NewFromEnv()
-	if err != nil {
-		return fmt.Errorf("configure secrets manager client: %w", err)
-	}
-
 	if err := os.MkdirAll(filepath.Dir(endpoint), 0o755); err != nil {
 		return fmt.Errorf("create socket directory: %w", err)
 	}
@@ -52,7 +46,7 @@ func run(log *slog.Logger, endpoint, healthAddr string) error {
 	defer func() { _ = lis.Close() }()
 
 	srv := grpc.NewServer()
-	pb.RegisterCSIDriverProviderServer(srv, server.New(log, fetcher))
+	pb.RegisterCSIDriverProviderServer(srv, server.New(log))
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()

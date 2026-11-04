@@ -1,0 +1,68 @@
+nameOverride: ""
+fullnameOverride: ""
+
+imagePullSecrets: []
+
+image:
+  repository: ghcr.io/digitalocean-packages/secrets-store-csi-driver-provider-do
+  # Empty → v{{ .Chart.AppVersion }} (see sscdpd.image helper).
+  tag: ""
+  digest: ""
+  pullPolicy: IfNotPresent
+
+provider:
+  # Optional override for the Secrets Manager API origin (e2e / testing).
+  # Auth uses a per-namespace Secret via the pod's nodePublishSecretRef (key: doApiToken).
+  apiBaseURL: ""
+
+linux:
+  enabled: true
+  providersDir: /var/run/secrets-store-csi-providers
+  healthAddr: ":8989"
+  healthPath: /health/ready
+  nodeSelector: {}
+  tolerations:
+    - operator: Exists
+  resources:
+    requests:
+      cpu: 50m
+      memory: 100Mi
+    limits:
+      cpu: 50m
+      memory: 100Mi
+  podLabels: {}
+  podAnnotations: {}
+  priorityClassName: ""
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: type
+                operator: NotIn
+                values:
+                  - virtual-kubelet
+  # hostNetwork is required so the provider socket directory matches the driver's hostPath view.
+  hostNetwork: true
+  dnsPolicy: ClusterFirstWithHostNet
+
+rbac:
+  install: true
+
+## Configuration for the secrets-store-csi-driver dependency.
+## https://github.com/kubernetes-sigs/secrets-store-csi-driver/tree/main/charts/secrets-store-csi-driver
+secrets-store-csi-driver:
+  install: true
+  fullnameOverride: secrets-store-csi-driver
+  linux:
+    enabled: true
+    providersDir: /var/run/secrets-store-csi-providers
+  windows:
+    enabled: false
+  syncSecret:
+    enabled: true
+  enableSecretRotation: false
