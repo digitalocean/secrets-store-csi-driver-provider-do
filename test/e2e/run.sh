@@ -86,7 +86,7 @@ fi
 NODE_ARCH="$(kubectl get nodes -o jsonpath='{.items[0].status.nodeInfo.architecture}')"
 echo "==> building provider image ${IMAGE_TAG} (GOARCH=${NODE_ARCH})"
 make compile IMAGE_VERSION="${IMAGE_VERSION}" GOARCH="${NODE_ARCH}"
-docker build -t "${IMAGE_TAG}" .
+docker build --load --platform "linux/${NODE_ARCH}" -t "${IMAGE_TAG}" .
 
 echo "==> loading image into kind"
 kind load docker-image "${IMAGE_TAG}" --name "${CLUSTER_NAME}"

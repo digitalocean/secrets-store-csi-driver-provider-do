@@ -67,11 +67,11 @@ compile: target
 .PHONY: image-local
 image-local: GOARCH=$(shell go env GOARCH)
 image-local: compile
-	docker build -t do-secrets-manager-csi-provider:local .
+	docker build --load -t do-secrets-manager-csi-provider:local .
 
 .PHONY: image
 image: compile
-	docker build -t $(IMAGE_TAG) .
+	docker build --load -t $(IMAGE_TAG) .
 
 .PHONY: push
 push: image
