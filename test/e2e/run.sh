@@ -120,8 +120,6 @@ printf '%s' "${DO_API_TOKEN}" >"${TOKEN_FILE}"
 kubectl -n "${E2E_NS}" create secret generic "${TOKEN_SECRET_NAME}" \
   --from-file=doApiToken="${TOKEN_FILE}" \
   --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n "${E2E_NS}" label secret "${TOKEN_SECRET_NAME}" \
-  secrets-store.csi.k8s.io/used=true --overwrite
 rm -f "${TOKEN_FILE}"
 unset TOKEN_FILE
 # PAT no longer needed after the Kubernetes Secret exists.
