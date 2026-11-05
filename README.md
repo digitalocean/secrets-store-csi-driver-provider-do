@@ -313,3 +313,7 @@ Tag `vX.Y.Z` triggers `.github/workflows/release.yaml`, which will:
 - build and push the provider container to `ghcr.io/digitalocean-packages/secrets-store-csi-driver-provider-do:vX.Y.Z`
 - Push the helm chart to `oci://ghcr.io/digitalocean-packages/csi-secrets-store-provider-do:X.Y.Z`
 -. Attach `deployment/provider-do-installer.yaml` to the GitHub Release
+
+## License
+
+Licensed under the Apache License, see [LICENSE](LICENSE) for details. There are third party dependencies, see [NOTICE](NOTICE) for details.

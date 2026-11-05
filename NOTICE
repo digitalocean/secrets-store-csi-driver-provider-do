@@ -1,0 +1,133 @@
+secrets-store-csi-driver-provider-do
+Copyright DigitalOcean Holdings, Inc.
+
+This product includes software developed by DigitalOcean
+(https://www.digitalocean.com/).
+
+Licensed under the Apache License, Version 2.0 (the "License").
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+========================================================================
+Third-party software
+========================================================================
+
+This product includes the following third-party software.
+Versions match go.mod. License texts are under vendor/<module>/.
+
+------------------------------------------------------------------------
+github.com/digitalocean/godo v1.208.0
+https://github.com/digitalocean/godo
+License: MIT
+Copyright (c) 2014-2016 The godo AUTHORS. All rights reserved.
+
+Portions of this client are based on https://github.com/google/go-github/
+and are licensed under the BSD-3-Clause license.
+Copyright (c) 2013 The go-github AUTHORS. All rights reserved.
+vendor/github.com/digitalocean/godo/apps_accessors.go also states:
+Copyright 2017 The go-github AUTHORS. All rights reserved.
+
+Portions under vendor/github.com/digitalocean/godo/metrics/
+(metrics.go, time.go, values.go) are licensed under the Apache License,
+Version 2.0.
+Copyright 2013 The Prometheus Authors.
+
+------------------------------------------------------------------------
+golang.org/x/oauth2 v0.36.0
+https://github.com/golang/oauth2
+License: BSD-3-Clause
+Copyright 2009 The Go Authors.
+
+------------------------------------------------------------------------
+google.golang.org/grpc v1.83.2
+https://github.com/grpc/grpc-go
+License: Apache-2.0
+The upstream NOTICE.txt states:
+
+    Copyright 2014 gRPC authors.
+
+------------------------------------------------------------------------
+gopkg.in/yaml.v3 v3.0.1
+https://github.com/go-yaml/yaml
+License: MIT and Apache-2.0
+
+The upstream NOTICE states:
+
+    Copyright 2011-2016 Canonical Ltd.
+
+The upstream LICENSE also states:
+
+    MIT, for the files ported from libyaml (apic.go, emitterc.go,
+    parserc.go, readerc.go, scannerc.go, writerc.go, yamlh.go,
+    yamlprivateh.go):
+        Copyright (c) 2006-2010 Kirill Simonov
+        Copyright (c) 2006-2011 Kirill Simonov
+
+    Apache-2.0, for the remaining files:
+        Copyright (c) 2011-2019 Canonical Ltd
+
+------------------------------------------------------------------------
+sigs.k8s.io/secrets-store-csi-driver v1.5.3
+https://github.com/kubernetes-sigs/secrets-store-csi-driver
+License: Apache-2.0
+Copyright 2020 The Kubernetes Authors.
+Copyright 2022 The Kubernetes Authors.
+
+------------------------------------------------------------------------
+github.com/google/go-querystring v1.1.0
+https://github.com/google/go-querystring
+License: BSD-3-Clause
+Copyright (c) 2013 Google. All rights reserved.
+
+------------------------------------------------------------------------
+github.com/hashicorp/go-cleanhttp v0.5.2
+https://github.com/hashicorp/go-cleanhttp
+License: MPL-2.0
+The vendored files do not state a copyright owner.
+Full license text: vendor/github.com/hashicorp/go-cleanhttp/LICENSE
+Source: https://github.com/hashicorp/go-cleanhttp/tree/v0.5.2
+
+------------------------------------------------------------------------
+github.com/hashicorp/go-retryablehttp v0.7.7
+https://github.com/hashicorp/go-retryablehttp
+License: MPL-2.0
+Copyright (c) 2015 HashiCorp, Inc.
+Full license text: vendor/github.com/hashicorp/go-retryablehttp/LICENSE
+Source: https://github.com/hashicorp/go-retryablehttp/tree/v0.7.7
+
+------------------------------------------------------------------------
+golang.org/x/net v0.60.0
+https://github.com/golang/net
+License: BSD-3-Clause
+Copyright 2009 The Go Authors.
+
+------------------------------------------------------------------------
+golang.org/x/sys v0.48.0
+https://github.com/golang/sys
+License: BSD-3-Clause
+Copyright 2009 The Go Authors.
+
+------------------------------------------------------------------------
+golang.org/x/text v0.42.0
+https://github.com/golang/text
+License: BSD-3-Clause
+Copyright 2009 The Go Authors.
+
+------------------------------------------------------------------------
+golang.org/x/time v0.6.0
+https://github.com/golang/time
+License: BSD-3-Clause
+Copyright 2009 The Go Authors.
+
+------------------------------------------------------------------------
+google.golang.org/genproto/googleapis/rpc v0.0.0-20260921155816-b14227669459
+https://github.com/googleapis/go-genproto
+License: Apache-2.0
+Copyright 2026 Google LLC.
+
+------------------------------------------------------------------------
+google.golang.org/protobuf v1.36.12
+https://github.com/protocolbuffers/protobuf-go
+License: BSD-3-Clause
+Copyright (c) 2018 The Go Authors. All rights reserved.
