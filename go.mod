@@ -1,6 +1,6 @@
 module github.com/digitalocean/secrets-store-csi-driver-provider-do
 
-go 1.27.3
+go 1.27.4
 
 require (
 	github.com/digitalocean/godo v1.233.0
