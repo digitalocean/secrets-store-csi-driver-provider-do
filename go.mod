@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	github.com/digitalocean/godo v1.233.0
 	github.com/google/go-cmp v0.7.0
-	golang.org/x/oauth2 v0.37.0
+	golang.org/x/oauth2 v0.38.0
 	google.golang.org/grpc v1.85.0
 	gopkg.in/yaml.v3 v3.0.1
 	sigs.k8s.io/secrets-store-csi-driver v1.6.2
