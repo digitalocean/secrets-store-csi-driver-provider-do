@@ -309,10 +309,12 @@ make e2e
 
 ### Release notes for maintainers
 
+User-facing changes are tracked in [CHANGELOG.md](CHANGELOG.md). Update that file before you tag a release: move items from `[Unreleased]` into a new `X.Y.Z` section.
+
 Tag `vX.Y.Z` triggers `.github/workflows/release.yaml`, which will:
 - build and push the provider container to `ghcr.io/digitalocean-packages/secrets-store-csi-driver-provider-do:vX.Y.Z`
 - Push the helm chart to `oci://ghcr.io/digitalocean-packages/csi-secrets-store-provider-do:X.Y.Z`
--. Attach `deployment/provider-do-installer.yaml` to the GitHub Release
+- Attach `deployment/provider-do-installer.yaml` to the GitHub Release
 
 ## License
 
