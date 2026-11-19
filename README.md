@@ -12,7 +12,7 @@ Secrets Store CSI Driver provider for DigitalOcean Secrets Manager.
 
 - Kubernetes 1.21+
 - A DigitalOcean personal access token (PAT) that can read Secrets Manager secrets
-- Helm 3.x
+- Helm
 
 DigitalOcean Kubernetes is the primary tested platform, however the provider should work on any Kubernetes cluster that can reach `api.digitalocean.com`. It is not installed on DigitalOcean Kubernetes clusters by default.
 
