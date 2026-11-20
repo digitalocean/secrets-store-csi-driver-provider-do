@@ -29,6 +29,10 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       serviceAccountName: {{ include "sscdpd.fullname" . }}
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       {{- if .Values.linux.hostNetwork }}
       hostNetwork: true
       {{- end }}
@@ -62,6 +66,7 @@ spec:
           resources:
             {{- toYaml .Values.linux.resources | nindent 12 }}
           securityContext:
+            privileged: false
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             runAsUser: 0

@@ -46,9 +46,10 @@ linux:
                 operator: NotIn
                 values:
                   - virtual-kubelet
-  # hostNetwork is required so the provider socket directory matches the driver's hostPath view.
-  hostNetwork: true
-  dnsPolicy: ClusterFirstWithHostNet
+  # The provider and the CSI driver share providersDir on the node.
+  # hostNetwork is not required for that socket.
+  hostNetwork: false
+  dnsPolicy: ClusterFirst
 
 rbac:
   install: true
@@ -63,6 +64,8 @@ secrets-store-csi-driver:
     providersDir: /var/run/secrets-store-csi-providers
   windows:
     enabled: false
+  # Allows secretObjects on a SecretProviderClass to write a Kubernetes Secret.
+  # That Secret is a second copy. Do not list the API token Secret there.
   syncSecret:
     enabled: true
   enableSecretRotation: false

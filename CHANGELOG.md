@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Run the provider without a ServiceAccount token, without host network, and with the RuntimeDefault seccomp profile
+- Document how to keep the DigitalOcean API token out of application pods
 - Document Apache License and NOTICE in the README (#21)
 - Update Go toolchain to 1.27.4 (#24)
 - Bump `sigs.k8s.io/secrets-store-csi-driver` from 1.6.1 to 1.6.2 (#25)
