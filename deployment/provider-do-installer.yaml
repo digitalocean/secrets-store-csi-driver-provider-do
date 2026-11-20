@@ -12,6 +12,7 @@ metadata:
     app.kubernetes.io/version: "0.1.0"
     helm.sh/chart: csi-secrets-store-provider-do-0.1.0
     app: csi-secrets-store-provider-do
+automountServiceAccountToken: false
 
 ---
 # Source: csi-secrets-store-provider-do/templates/daemonset.yaml
@@ -46,8 +47,11 @@ spec:
         app: csi-secrets-store-provider-do
     spec:
       serviceAccountName: csi-secrets-store-provider-do
-      hostNetwork: true
-      dnsPolicy: ClusterFirstWithHostNet
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      dnsPolicy: ClusterFirst
       containers:
         - name: provider-do
           image: ghcr.io/digitalocean-packages/secrets-store-csi-driver-provider-do:v0.1.0
@@ -75,6 +79,7 @@ spec:
               cpu: 50m
               memory: 100Mi
           securityContext:
+            privileged: false
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             runAsUser: 0

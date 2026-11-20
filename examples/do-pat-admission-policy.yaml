@@ -1,0 +1,58 @@
+# Optional. Requires Kubernetes 1.30 or later (ValidatingAdmissionPolicy variables).
+# Denies a pod that mounts the DigitalOcean API token Secret into a container.
+# Allows that Secret only as nodePublishSecretRef for secrets-store.csi.k8s.io.
+# Change the tokenSecret variable when the Secret name is different.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: do-pat-mount-restricted
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods", "pods/ephemeralcontainers"]
+  variables:
+    - name: tokenSecret
+      expression: "'do-secrets-manager-token'"
+    - name: containers
+      expression: >-
+        (has(object.spec.containers) ? object.spec.containers : []) +
+        (has(object.spec.initContainers) ? object.spec.initContainers : []) +
+        (has(object.spec.ephemeralContainers) ? object.spec.ephemeralContainers : [])
+  validations:
+    - expression: >-
+        !has(object.spec.imagePullSecrets) ||
+        object.spec.imagePullSecrets.all(s, s.name != variables.tokenSecret)
+      message: "do-secrets-manager-token must not be an imagePullSecret"
+    - expression: >-
+        variables.containers.all(c,
+          (!has(c.env) || c.env.all(e,
+            !has(e.valueFrom) || !has(e.valueFrom.secretKeyRef) ||
+            e.valueFrom.secretKeyRef.name != variables.tokenSecret)) &&
+          (!has(c.envFrom) || c.envFrom.all(e,
+            !has(e.secretRef) || e.secretRef.name != variables.tokenSecret)))
+      message: "do-secrets-manager-token must not be used in env or envFrom"
+    - expression: >-
+        !has(object.spec.volumes) ||
+        object.spec.volumes.all(v,
+          (!has(v.secret) || v.secret.secretName != variables.tokenSecret) &&
+          (!has(v.projected) || !has(v.projected.sources) ||
+            v.projected.sources.all(s, !has(s.secret) || s.secret.name != variables.tokenSecret)) &&
+          (!has(v.csi) || (
+            (!has(v.csi.nodePublishSecretRef) || v.csi.nodePublishSecretRef.name != variables.tokenSecret ||
+              v.csi.driver == "secrets-store.csi.k8s.io") &&
+            (!has(v.csi.nodeStageSecretRef) || v.csi.nodeStageSecretRef.name != variables.tokenSecret) &&
+            (!has(v.csi.controllerPublishSecretRef) || v.csi.controllerPublishSecretRef.name != variables.tokenSecret)
+          )))
+      message: "do-secrets-manager-token may only be a secrets-store nodePublishSecretRef"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: do-pat-mount-restricted
+spec:
+  policyName: do-pat-mount-restricted
+  validationActions: [Deny]

@@ -20,12 +20,15 @@ DigitalOcean Kubernetes is the primary tested platform, however the provider sho
 
 ### 1. Create the API token Secret
 
-The chart does **not** create the DigitalOcean PAT that is used to fetch secrets. You should limit the scopes that this PAT has access to (Ideally only `secrets:read`). Create it in the same namespace as the application pod. The Secret must have the key `doApiToken`.
+The Helm chart does **not** create a DigitalOcean PAT for use. Follow [Create and store the token](#1-create-and-store-the-token) to generate the token and store it in the application namespace. Minimally you can run the following, but a production cluster should have additional configuration to secure the token:
 
 ```sh
+touch token.env
+vi token.env   # Add one line: doApiToken=YOUR_DO_API_TOKEN
 kubectl create secret generic do-secrets-manager-token \
-  --from-literal=doApiToken="YOUR_DO_API_TOKEN" \
+  --from-env-file=token.env \
   -n default
+rm -f token.env
 ```
 
 ### 2. Install the chart
@@ -123,6 +126,8 @@ spec:
 
 The synced Secret is created when a pod mounts the `SecretProviderClass`. Apps can then use `envFrom` / `secretKeyRef`.
 
+The synced Secret is a second copy of the Secrets Manager values. Give it a different name from the API token Secret and keep `do-secrets-manager-token` out of `secretObjects`.
+
 ### Mount on a pod
 
 To mount a secret to a pod, you need to add a volume to a container definition.
@@ -198,15 +203,65 @@ kubectl annotate deployment your-app -n default secret.reloader.stakater.com/rel
 
 After you rotate the secret in Secrets Manager, the CSI driver updates the secret, Reloader rolls the Deployment, and the new pod mounts the new value.
 
-## Auth model and limitations
+## Secure the API token
 
-Auth uses a DigitalOcean personal access token stored in a Kubernetes Secret in the application namespace. The pod volume references that Secret with `nodePublishSecretRef`. Kubernetes only looks up that Secret in the pod's namespace, so each namespace that mounts secrets needs its own copy of the token Secret.
+The provider authenticates with a DigitalOcean personal access token. Kubernetes only looks up that Secret in the pod's namespace, so each namespace that mounts secrets needs its own copy of the token Secret.
 
-Workload identity is not supported.
+### 1. Create and store the token
 
-| Variable | Required | Notes |
-| --- | --- | --- |
-| `DO_SECRETS_API_BASE_URL` | no | Default `https://api.digitalocean.com`. Optional override on the provider DaemonSet for e2e / testing. |
+In the [DigitalOcean control panel](https://docs.digitalocean.com/reference/api/create-personal-access-token/), expand **Account**, then click **API**. On the Tokens tab, click **Generate New Token**.
+
+1. Set **Expiration** to a date you can replace before it arrives. After that date the token will stop working, and attempts to fetch secrets will fail.
+2. Select **Custom Scopes**, then select only `secret:read`.
+3. Click **Generate Token** and copy the value.
+
+`secret:read` is the narrowest token scope that can call `GET /v2/security/secrets/{secret}`.
+
+Create one token per namespace so you can delete one namespace's token without changing the others.
+
+Store the token in the same namespace as the workload you want to access secrets:
+
+```sh
+touch token.env
+vi token.env   # Add one line: doApiToken=YOUR_DO_API_TOKEN
+kubectl create secret generic do-secrets-manager-token \
+  --from-env-file=token.env \
+  -n <namespace>
+rm -f token.env
+```
+
+Repeat this for each namespace that mounts secrets.
+
+### 2. Reference the Secret from the pod volume
+
+In the pod, set `nodePublishSecretRef.name` to `do-secrets-manager-token`. Do not reference that Secret from `env`, `envFrom`, a secret volume, a projected volume, or `imagePullSecrets`.
+
+On Kubernetes 1.30 or later, you can prevent other resources from accessing it with an admission policy.
+
+```sh
+kubectl apply -f https://raw.githubusercontent.com/digitalocean/secrets-store-csi-driver-provider-do/main/examples/do-pat-admission-policy.yaml
+```
+
+If your Secret name is not `do-secrets-manager-token`, download the file, change the `tokenSecret` expression, and apply the edited file:
+
+```yaml
+- name: tokenSecret
+  expression: "'do-secrets-manager-token'"
+```
+
+### 3. Limit reads of the token Secret
+
+A user or ServiceAccount can read `doApiToken` when its Role in this namespace includes any of these verbs on `secrets`:
+
+- `get` allows `kubectl get secret do-secrets-manager-token`.
+- `list` allows `kubectl get secrets` and includes this Secret in the result.
+- `watch` streams the same data.
+
+The kubelet can read `nodePublishSecretRef` with the node's permission. An application pod can still mount the volume with none of these verbs.
+
+A Role that omits `get`, `list`, and `watch` on `secrets` prevents that subject from reading the token. The built-in `edit` and `admin` roles include all three, so a binding to either role can access the PAT.
+
+A Role can allow `get` on some Secrets and still block `kubectl get secret do-secrets-manager-token` by setting `resourceNames` to the other Secret names. That field applies to `get` only. The same Role still returns `doApiToken` when it also grants `list` or `watch`. Omit both verbs on that Role.
 
 ## Upgrade
 
