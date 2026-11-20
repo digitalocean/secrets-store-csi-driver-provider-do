@@ -12,6 +12,7 @@ metadata:
     app.kubernetes.io/version: "0.1.0"
     helm.sh/chart: csi-secrets-store-provider-do-0.1.0
     app: csi-secrets-store-provider-do
+
 ---
 # Source: csi-secrets-store-provider-do/templates/daemonset.yaml
 apiVersion: apps/v1
