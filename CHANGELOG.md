@@ -7,14 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-30
+
+### Added
+
+- Changelog tracking notable project changes (#32)
+- Example ValidatingAdmissionPolicy to keep the DigitalOcean API token out of application pods (#33)
+
 ### Changed
 
-- Run the provider without a ServiceAccount token, without host network, and with the RuntimeDefault seccomp profile
-- Document how to keep the DigitalOcean API token out of application pods
+- Run the provider without a ServiceAccount token, without host network, and with the RuntimeDefault seccomp profile (#33)
+- Document how to keep the DigitalOcean API token out of application pods (#33)
 - Document Apache License and NOTICE in the README (#21)
 - Update Go toolchain to 1.27.4 (#24)
+- Update CI and release workflows to Helm 4 (#31)
 - Bump `sigs.k8s.io/secrets-store-csi-driver` from 1.6.1 to 1.6.2 (#25)
-- Bump GitHub Actions dependencies (`helm/kind-action`, `softprops/action-gh-release`, `docker/login-action`) (#22, #26, #29)
+- Bump `github.com/digitalocean/godo` from 1.233.0 to 1.243.0 (#30, #35)
+- Bump GitHub Actions dependencies (`helm/kind-action`, `softprops/action-gh-release`, `docker/login-action`, `azure/setup-helm`, `actions/setup-go`) (#22, #26, #28, #29, #34)
 - Bump `golang.org/x/oauth2` from 0.37.0 to 0.38.0 (#27)
 
 ## [0.1.0] - 2026-11-05
@@ -37,5 +46,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Validate secret name and region to reject path injection (#5)
 - Pin kind to v0.33.0 so e2e can detect the node snapshotter and load the correct image architecture (#19)
 
-[Unreleased]: https://github.com/digitalocean/secrets-store-csi-driver-provider-do/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/digitalocean/secrets-store-csi-driver-provider-do/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/digitalocean/secrets-store-csi-driver-provider-do/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/digitalocean/secrets-store-csi-driver-provider-do/releases/tag/v0.1.0
