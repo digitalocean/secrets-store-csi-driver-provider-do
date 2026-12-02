@@ -38,7 +38,7 @@ By default the chart installs the upstream Secrets Store CSI Driver.
 ```sh
 helm install csi-secrets-store-provider-do \
   oci://ghcr.io/digitalocean-packages/csi-secrets-store-provider-do \
-  --version 0.1.0 \
+  --version 0.2.0 \
   -n kube-system
 ```
 
@@ -47,7 +47,7 @@ To enable automatic rotation at install time (see [Automatic rotation](#automati
 ```sh
 helm install csi-secrets-store-provider-do \
   oci://ghcr.io/digitalocean-packages/csi-secrets-store-provider-do \
-  --version 0.1.0 \
+  --version 0.2.0 \
   -n kube-system \
   --set secrets-store-csi-driver.enableSecretRotation=true \
   --set secrets-store-csi-driver.rotationPollInterval=2m
@@ -58,7 +58,7 @@ If the driver is already installed:
 ```sh
 helm install csi-secrets-store-provider-do \
   oci://ghcr.io/digitalocean-packages/csi-secrets-store-provider-do \
-  --version 0.1.0 \
+  --version 0.2.0 \
   -n kube-system \
   --set secrets-store-csi-driver.install=false
 ```
