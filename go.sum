@@ -1,5 +1,5 @@
-github.com/digitalocean/godo v1.243.0 h1:OUJT/mY0uVpC2P4oPrQqK0B93HqSU8MJvVvPar4VaDc=
-github.com/digitalocean/godo v1.243.0/go.mod h1:xQsWpVCCbkDrWisHA72hPzPlnC+4W5w/McZY5ij9uvU=
+github.com/digitalocean/godo v1.246.0 h1:+RcG1gZK5MBhdxUorjqNLdmQAwJqk82cYkt4VfBTWH4=
+github.com/digitalocean/godo v1.246.0/go.mod h1:xQsWpVCCbkDrWisHA72hPzPlnC+4W5w/McZY5ij9uvU=
 github.com/fatih/color v1.16.0 h1:zmkK9Ngbjj+K0yRhTVONQh1p/HknKYSlNT+vZCzyokM=
 github.com/fatih/color v1.16.0/go.mod h1:fL2Sau1YI5c0pdGEVCbKQbLXB6edEj1ZgiY4NijnWvE=
 github.com/golang/protobuf v1.5.4 h1:i7eJL8qZTpSEXOPTxNKhASYpMn+8e5Q6AdndVa1dWek=
