@@ -1,6 +1,7 @@
-# github.com/digitalocean/godo v1.243.0
+# github.com/digitalocean/godo v1.249.0
 ## explicit; go 1.23.0
 github.com/digitalocean/godo
+github.com/digitalocean/godo/internal/agents
 github.com/digitalocean/godo/metrics
 # github.com/google/go-cmp v0.7.0
 ## explicit; go 1.21

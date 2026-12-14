@@ -3,7 +3,7 @@ module github.com/digitalocean/secrets-store-csi-driver-provider-do
 go 1.27.4
 
 require (
-	github.com/digitalocean/godo v1.243.0
+	github.com/digitalocean/godo v1.249.0
 	github.com/google/go-cmp v0.7.0
 	golang.org/x/oauth2 v0.38.0
 	google.golang.org/grpc v1.85.0
