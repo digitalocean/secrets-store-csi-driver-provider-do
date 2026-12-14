@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Update README install examples to use version 0.2.0 (#37)
+- Bump `github.com/digitalocean/godo` from 1.243.0 to 1.249.0 (#40)
+- Update Go toolchain to 1.27.5 (#41)
+- Bump `golang.org/x/net` from v0.62.0 to v0.64.0 (#41)
+- Bump `golang.org/x/sys` from v0.49.0 to v0.50.0 (#41)
+- Bump `golang.org/x/text` from v0.43.0 to v0.44.0 (#41)
+
 ## [0.2.0] - 2026-11-30
 
 ### Added
