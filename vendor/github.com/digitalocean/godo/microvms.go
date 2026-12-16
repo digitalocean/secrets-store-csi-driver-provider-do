@@ -144,6 +144,18 @@ type MicroVMSizeRequest struct {
 type MicroVMSource struct {
 	OCIRef       string `json:"oci_ref,omitempty"`
 	CheckpointID string `json:"checkpoint_id,omitempty"`
+	// RegistryCredential is the login for a private OCIRef image in a
+	// registry other than DigitalOcean Container Registry, such as Amazon
+	// ECR. Only valid with OCIRef. The API uses it for the one image pull
+	// during create and never returns it.
+	RegistryCredential *MicroVMRegistryCredential `json:"registry_credential,omitempty"`
+}
+
+// MicroVMRegistryCredential is a registry login. For Amazon ECR, Username is
+// "AWS" and Password is the output of `aws ecr get-login-password`.
+type MicroVMRegistryCredential struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
 }
 
 // MicroVMURL is one ingress URL attached to a MicroVM.
@@ -303,6 +315,13 @@ type MicroVMCreateRequest struct {
 	// egress unrestricted, or inherits the origin's policy on a checkpoint
 	// restore. Only valid with public networking and fixed at create.
 	EgressPolicy *MicroVMEgressPolicy `json:"egress_policy,omitempty"`
+	// Entrypoint replaces the image ENTRYPOINT. Setting it without Command
+	// also drops the image CMD. Only valid with an OCIRef source and fixed at
+	// create; a checkpoint restore inherits the origin's. Not secret-bearing.
+	Entrypoint []string `json:"entrypoint,omitempty"`
+	// Command replaces the image CMD, the arguments passed to the entrypoint.
+	// Same rules as Entrypoint.
+	Command []string `json:"command,omitempty"`
 }
 
 // MicroVMUpdateRequest represents a request to update a MicroVM. Set at
@@ -531,8 +550,14 @@ func (c MicroVMCheckpoint) String() string {
 	return Stringify(c)
 }
 
-// String returns a human-readable description of a MicroVMCreateRequest.
+// String returns a human-readable description of a MicroVMCreateRequest. It
+// does not include the registry password.
 func (r MicroVMCreateRequest) String() string {
+	if r.Source != nil && r.Source.RegistryCredential != nil {
+		src := *r.Source
+		src.RegistryCredential = &MicroVMRegistryCredential{Username: src.RegistryCredential.Username, Password: "REDACTED"}
+		r.Source = &src
+	}
 	return Stringify(r)
 }
 
