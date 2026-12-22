@@ -1,4 +1,4 @@
-# github.com/digitalocean/godo v1.249.0
+# github.com/digitalocean/godo v1.256.0
 ## explicit; go 1.23.0
 github.com/digitalocean/godo
 github.com/digitalocean/godo/internal/agents
